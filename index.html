@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RCS Filtering</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .header p {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .card {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            transition: transform 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+        }
+
+        .card h2 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+            border-bottom: 3px solid #667eea;
+            padding-bottom: 10px;
+        }
+
+        .upload-area {
+            border: 3px dashed #ccc;
+            border-radius: 10px;
+            padding: 40px;
+            text-align: center;
+            background: #f8f9fa;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            margin-bottom: 20px;
+        }
+
+        .upload-area:hover {
+            border-color: #667eea;
+            background: #e8f2ff;
+        }
+
+        .upload-area.dragover {
+            border-color: #28a745;
+            background: #d4edda;
+        }
+
+        .upload-icon {
+            font-size: 3em;
+            color: #6c757d;
+            margin-bottom: 15px;
+        }
+
+        .file-input {
+            display: none;
+        }
+
+        .btn {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 1em;
+            transition: all 0.3s ease;
+            margin: 10px 5px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+
+        .btn:disabled {
+            background: #6c757d;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .progress-container {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            margin: 20px 0;
+            display: none;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 20px;
+            background: #e9ecef;
+            border-radius: 10px;
+            overflow: hidden;
+            margin-bottom: 15px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #28a745, #20c997);
+            width: 0%;
+            transition: width 0.3s ease;
+            border-radius: 10px;
+        }
+
+        .status-message {
+            color: #495057;
+            font-weight: 500;
+            text-align: center;
+        }
+
+        .result-container {
+            background: #d1ecf1;
+            border-radius: 10px;
+            padding: 20px;
+            margin: 20px 0;
+            display: none;
+        }
+
+        .result-success {
+            background: #d4edda;
+            border-left: 4px solid #28a745;
+        }
+
+        .result-error {
+            background: #f8d7da;
+            border-left: 4px solid #dc3545;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+
+        .stat-item {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+            border-left: 4px solid #667eea;
+        }
+
+        .stat-number {
+            font-size: 2em;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .stat-label {
+            color: #6c757d;
+            font-size: 0.9em;
+            margin-top: 5px;
+        }
+
+        .recent-files {
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .file-item {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 10px 0;
+            border-left: 4px solid #17a2b8;
+        }
+
+        .file-name {
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 5px;
+        }
+
+        .file-details {
+            color: #6c757d;
+            font-size: 0.9em;
+        }
+
+        .alert {
+            padding: 15px;
+            border-radius: 8px;
+            margin: 15px 0;
+            display: none;
+        }
+
+        .alert-success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .alert-error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .footer {
+            text-align: center;
+            color: white;
+            opacity: 0.8;
+            margin-top: 30px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎯 RCS Filtering</h1>
+            <p>Upload file • Process numbers • Download only NEW numbers</p>
+        </div>
+
+        <div class="main-content">
+            <div class="card">
+                <h2>📁 Upload Your File</h2>
+                
+                <div class="upload-area" id="uploadArea">
+                    <div class="upload-icon">📤</div>
+                    <p><strong>Drop your CSV or Excel file here</strong></p>
+                    <p>or <span style="color: #667eea; text-decoration: underline;">click to browse</span></p>
+                    <p style="font-size: 0.9em; color: #6c757d; margin-top: 10px;">Supported: CSV, XLSX, XLS</p>
+                </div>
+                
+                <input type="file" id="fileInput" class="file-input" accept=".csv,.xlsx,.xls">
+                
+                <div class="alert" id="alertContainer"></div>
+                
+                <div class="progress-container" id="progressContainer">
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="progressFill"></div>
+                    </div>
+                    <div class="status-message" id="statusMessage">Initializing...</div>
+                </div>
+                
+                <div class="result-container" id="resultContainer">
+                    <div id="resultContent"></div>
+                </div>
+                
+                <div style="text-align: center;">
+                    <button class="btn" id="uploadBtn" onclick="selectFile()">Choose File</button>
+                    <button class="btn" id="processBtn" onclick="processFile()" disabled>Process</button>
+                    <button class="btn" id="autoConnectBtn" onclick="autoConnect()">🔗 Auto Connect</button>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>📊 Database Info</h2>
+                
+                <div class="stats-grid">
+                    <div class="stat-item">
+                        <div class="stat-number" id="totalNumbers">-</div>
+                        <div class="stat-label">Total Numbers</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-number" id="recentFiles">-</div>
+                        <div class="stat-label">Files Today</div>
+                    </div>
+                </div>
+                
+                <h3 style="margin: 20px 0 10px 0; color: #495057;">Recent Files</h3>
+                <div class="recent-files" id="recentFilesList">
+                    <div style="text-align: center; color: #6c757d; padding: 20px;">Loading...</div>
+                </div>
+                
+                <div style="text-align: center; margin-top: 20px;">
+                    <button class="btn" onclick="refreshStats()">🔄 Refresh</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="footer">
+            <p>RCS Filtering • Simple & Fast</p>
+        </div>
+    </div>
+
+    <script>
+        let selectedFile = null;
+        let currentTaskId = null;
+
+        // File upload functionality
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+        const processBtn = document.getElementById('processBtn');
+        const progressContainer = document.getElementById('progressContainer');
+        const resultContainer = document.getElementById('resultContainer');
+        const alertContainer = document.getElementById('alertContainer');
+
+        // Drag and drop handlers
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                handleFileSelect(files[0]);
+            }
+        });
+
+        uploadArea.addEventListener('click', () => {
+            fileInput.click();
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                handleFileSelect(e.target.files[0]);
+            }
+        });
+
+        function selectFile() {
+            fileInput.click();
+        }
+
+        function handleFileSelect(file) {
+            selectedFile = file;
+            
+            // Validate file type
+            const allowedTypes = ['text/csv', 'application/vnd.ms-excel', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'];
+            if (!allowedTypes.includes(file.type) && !file.name.match(/\.(csv|xlsx|xls)$/i)) {
+                showAlert('Please select a CSV or Excel file only.', 'error');
+                return;
+            }
+            
+            // Check file size (50MB limit)
+            if (file.size > 50 * 1024 * 1024) {
+                showAlert('File size too large. Maximum size is 50MB.', 'error');
+                return;
+            }
+            
+            uploadArea.innerHTML = `
+                <div class="upload-icon">✅</div>
+                <p><strong>Selected: ${file.name}</strong></p>
+                <p>Size: ${(file.size / 1024 / 1024).toFixed(2)} MB</p>
+                <p style="color: #28a745;">Ready to process!</p>
+            `;
+            
+            processBtn.disabled = false;
+            showAlert(`File selected: ${file.name}`, 'success');
+        }
+
+        async function processFile() {
+            if (!selectedFile) {
+                showAlert('Please select a file first.', 'error');
+                return;
+            }
+
+            processBtn.disabled = true;
+            progressContainer.style.display = 'block';
+            resultContainer.style.display = 'none';
+            hideAlert();
+
+            const formData = new FormData();
+            formData.append('file', selectedFile);
+
+            try {
+                const response = await fetch('/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const result = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(result.error || 'Upload failed');
+                }
+
+                currentTaskId = result.task_id;
+                showAlert(result.message, 'success');
+                
+                // Start polling for status updates
+                pollStatus();
+
+            } catch (error) {
+                showAlert(`Upload failed: ${error.message}`, 'error');
+                processBtn.disabled = false;
+                progressContainer.style.display = 'none';
+            }
+        }
+
+        async function pollStatus() {
+            if (!currentTaskId) return;
+
+            try {
+                const response = await fetch(`/status/${currentTaskId}`);
+                const status = await response.json();
+
+                updateProgress(status.progress, status.message);
+
+                if (status.status === 'completed') {
+                    showResult(status.result, true);
+                    processBtn.disabled = false;
+                    refreshStats();
+                } else if (status.status === 'error') {
+                    showResult({ error: status.message }, false);
+                    processBtn.disabled = false;
+                } else {
+                    // Continue polling
+                    setTimeout(pollStatus, 1000);
+                }
+            } catch (error) {
+                showAlert(`Status check failed: ${error.message}`, 'error');
+                processBtn.disabled = false;
+            }
+        }
+
+        function updateProgress(progress, message) {
+            const progressFill = document.getElementById('progressFill');
+            const statusMessage = document.getElementById('statusMessage');
+            
+            progressFill.style.width = `${progress}%`;
+            statusMessage.textContent = message;
+        }
+
+        function showResult(result, success) {
+            progressContainer.style.display = 'none';
+            resultContainer.style.display = 'block';
+            resultContainer.className = success ? 'result-container result-success' : 'result-container result-error';
+
+            if (success && result) {
+                document.getElementById('resultContent').innerHTML = `
+                    <h3>✅ Done!</h3>
+                    <div class="stats-grid" style="margin: 15px 0;">
+                        <div style="text-align: center;">
+                            <div style="font-size: 1.5em; color: #17a2b8; font-weight: bold;">${result.new_numbers.toLocaleString()}</div>
+                            <div style="color: #6c757d;">NEW Numbers</div>
+                        </div>
+                        <div style="text-align: center;">
+                            <div style="font-size: 1.5em; color: #ffc107; font-weight: bold;">${result.existing_numbers.toLocaleString()}</div>
+                            <div style="color: #6c757d;">Already in DB</div>
+                        </div>
+                    </div>
+                    ${result.download_file ? `
+                        <div style="text-align: center; margin: 20px 0;">
+                            <button class="btn" onclick="downloadFile('${result.download_file}')" style="font-size: 1.1em; padding: 15px 40px;">⬇️ Download Excel</button>
+                        </div>
+                        <p style="text-align: center; color: #6c757d; font-size: 0.9em;">
+                            File: ${result.download_file}
+                        </p>
+                    ` : '<p style="text-align: center; color: #6c757d;">No new numbers - all numbers already exist in database</p>'}
+                `;
+            } else {
+                document.getElementById('resultContent').innerHTML = `
+                    <h3>❌ Error</h3>
+                    <p>${result.error || 'Something went wrong'}</p>
+                `;
+            }
+        }
+
+        function downloadFile(filename) {
+            window.open(`/download/${filename}`, '_blank');
+        }
+
+        function showAlert(message, type) {
+            alertContainer.textContent = message;
+            alertContainer.className = `alert alert-${type}`;
+            alertContainer.style.display = 'block';
+        }
+
+        function hideAlert() {
+            alertContainer.style.display = 'none';
+        }
+
+        async function refreshStats() {
+            try {
+                const response = await fetch('/database_status');
+                const data = await response.json();
+
+                if (data.error) {
+                    throw new Error(data.error);
+                }
+
+                document.getElementById('totalNumbers').textContent = data.total_numbers.toLocaleString();
+                document.getElementById('recentFiles').textContent = data.recent_files.length;
+
+                const recentFilesList = document.getElementById('recentFilesList');
+                if (data.recent_files.length === 0) {
+                    recentFilesList.innerHTML = '<div style="text-align: center; color: #6c757d; padding: 20px;">No files processed today</div>';
+                } else {
+                    recentFilesList.innerHTML = data.recent_files.map(file => `
+                        <div class="file-item">
+                            <div class="file-name">${file.filename}</div>
+                            <div class="file-details">
+                                ${file.new_numbers.toLocaleString()} new numbers • ${file.processed_at}
+                            </div>
+                        </div>
+                    `).join('');
+                }
+
+            } catch (error) {
+                console.error('Failed to refresh stats:', error);
+                showAlert(`Failed to load database info: ${error.message}`, 'error');
+            }
+        }
+
+        async function autoConnect() {
+            const autoConnectBtn = document.getElementById('autoConnectBtn');
+            const originalText = autoConnectBtn.innerHTML;
+            
+            // Update button to show connecting status
+            autoConnectBtn.innerHTML = '🔄 Connecting...';
+            autoConnectBtn.disabled = true;
+            
+            try {
+                // First, try to connect to current server
+                const response = await fetch('/database_status');
+                if (response.ok) {
+                    showAlert('✅ Already connected! Server is running.', 'success');
+                    refreshStats();
+                    autoConnectBtn.innerHTML = '✅ Connected';
+                    setTimeout(() => {
+                        autoConnectBtn.innerHTML = originalText;
+                        autoConnectBtn.disabled = false;
+                    }, 2000);
+                    return;
+                }
+            } catch (error) {
+                // Server is not running, try alternative connections
+            }
+            
+            // Try different connection options
+            const connectionOptions = [
+                { url: 'http://localhost:5000', name: 'Local (Port 5000)' },
+                { url: 'http://localhost:8080', name: 'Local (Port 8080)' },
+                { url: 'http://172.16.50.142:5000', name: 'Network (Port 5000)' },
+                { url: 'http://172.16.50.142:8080', name: 'Network (Port 8080)' },
+            ];
+            
+            let connected = false;
+            
+            for (const option of connectionOptions) {
+                try {
+                    autoConnectBtn.innerHTML = `🔄 Trying ${option.name}...`;
+                    
+                    const testResponse = await fetch(option.url + '/database_status', {
+                        method: 'GET',
+                        mode: 'cors'
+                    });
+                    
+                    if (testResponse.ok) {
+                        showAlert(`✅ Connected to ${option.name}!`, 'success');
+                        
+                        // Redirect to the working URL
+                        if (option.url !== window.location.origin) {
+                            showAlert(`🔄 Redirecting to ${option.url}...`, 'success');
+                            setTimeout(() => {
+                                window.location.href = option.url;
+                            }, 1500);
+                        } else {
+                            refreshStats();
+                        }
+                        
+                        autoConnectBtn.innerHTML = '✅ Connected';
+                        connected = true;
+                        break;
+                    }
+                } catch (error) {
+                    console.log(`Failed to connect to ${option.name}:`, error);
+                    continue;
+                }
+            }
+            
+            if (!connected) {
+                showAlert('❌ No RCS server found. Please start the web server first by running: python web_app.py', 'error');
+                autoConnectBtn.innerHTML = '❌ Not Found';
+                
+                // Show instructions
+                const instructionsHtml = `
+                    <div style="background: #fff3cd; border: 1px solid #ffeaa7; border-radius: 5px; padding: 15px; margin: 10px 0;">
+                        <h4 style="color: #856404; margin-bottom: 10px;">🚀 How to Start RCS Server:</h4>
+                        <div style="background: #2d3748; color: #e2e8f0; padding: 10px; border-radius: 5px; font-family: monospace;">
+                            <div>1. Open PowerShell in RCS folder</div>
+                            <div>2. Run: <span style="color: #68d391;">python web_app.py</span></div>
+                            <div>3. Or double-click: <span style="color: #68d391;">start_rcs_web.bat</span></div>
+                        </div>
+                        <div style="margin-top: 10px; color: #856404;">
+                            Then click "Auto Connect" again to connect automatically!
+                        </div>
+                    </div>
+                `;
+                
+                // Show instructions in the alert container
+                alertContainer.innerHTML = instructionsHtml;
+                alertContainer.className = 'alert';
+                alertContainer.style.display = 'block';
+            }
+            
+            // Reset button after delay
+            setTimeout(() => {
+                autoConnectBtn.innerHTML = originalText;
+                autoConnectBtn.disabled = false;
+            }, connected ? 2000 : 5000);
+        }
+
+        // Initialize page
+        document.addEventListener('DOMContentLoaded', () => {
+            refreshStats();
+        });
+    </script>
+</body>
+</html>
